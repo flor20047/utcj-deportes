@@ -25,6 +25,63 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 
+// ==========================================
+// CONFIGURACIÓN DE AVISO A GUARDIAS (WHATSAPP)
+// ==========================================
+const TELEFONO_GUARDIAS = "5216565820629";
+
+function obtenerIndicacionCancha(canchaTexto) {
+  const cancha = (canchaTexto || "").toLowerCase().trim();
+
+  if (cancha.includes("gimnasio")) {
+    return "Favor de habilitar el acceso al Gimnasio.";
+  }
+  if (
+    cancha.includes("basketball") ||
+    cancha.includes("básquetbol") ||
+    cancha.includes("basquetbol") ||
+    cancha.includes("basquet") ||
+    cancha.includes("básquet")
+  ) {
+    return "Favor de abrir la Cancha de basketball.";
+  }
+  if (
+    cancha.includes("pasto") ||
+    cancha.includes("sintético") ||
+    cancha.includes("sintetico")
+  ) {
+    return "Favor de abrir la Cancha de pasto sintético.";
+  }
+
+  return `Favor de abrir el espacio deportivo solicitado (${canchaTexto || "no especificado"}).`;
+}
+
+function notificarGuardiasWhatsApp(reserva) {
+  if (!reserva) return;
+
+  const folio = reserva.folio || "Sin folio";
+  const cancha = reserva.cancha || "Cancha UTCJ";
+  const fecha = reserva.fecha || "Por confirmar";
+  const hora = reserva.hora || "Por confirmar";
+  const responsable = reserva.nombreUsuario || "Usuario UTCJ";
+  const indicacion = obtenerIndicacionCancha(cancha);
+
+  const mensaje =
+    `*Aviso de Apertura - UTCJ Deportes*\n` +
+    `• *Folio:* ${folio}\n` +
+    `• *Cancha:* ${cancha}\n` +
+    `• *Fecha:* ${fecha}\n` +
+    `• *Horario:* ${hora}\n` +
+    `• *Responsable:* ${responsable}\n` +
+    `• *Indicación:* ${indicacion}`;
+
+  const urlWhatsApp = `https://wa.me/${TELEFONO_GUARDIAS}?text=${encodeURIComponent(mensaje)}`;
+  const ventana = window.open(urlWhatsApp, "_blank", "noopener,noreferrer");
+  if (!ventana) {
+    window.location.href = urlWhatsApp;
+  }
+}
+
 // Horas extra después de terminar la reserva antes de borrar la foto Base64 de Firestore
 const HORAS_EXTRA_LIMPIEZA = 24;
 const LIMPIEZA_EXTRA_MILLIS = HORAS_EXTRA_LIMPIEZA * 60 * 60 * 1000;
@@ -305,6 +362,11 @@ window.cambiarEstado = async (idDoc, nuevoEstado) => {
     await updateDoc(doc(db, "reservas", idDoc), {
       estado: nuevoEstado
     });
+
+    if (nuevoEstado === "Aprobada") {
+      const reservaAprobada = todasLasReservas.find((item) => item.id === idDoc);
+      notificarGuardiasWhatsApp(reservaAprobada);
+    }
   } catch (err) {
     alert("Error al actualizar estado: " + err.message);
   }
