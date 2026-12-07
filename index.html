@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UTCJ Deportes | Panel de Administración</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- PANTALLA DE ACCESO ADMINISTRADOR -->
+  <section id="vistaLogin" class="login-wrapper">
+    <div class="login-card">
+      <div class="login-badge">UT</div>
+      <h1>UTCJ Deportes</h1>
+      <p class="login-subtitle">Panel Administrativo de Instalaciones Deportivas</p>
+
+      <div id="formLogin" class="form-stack">
+        <div class="form-group">
+          <label for="loginCorreo">Correo institucional</label>
+          <input type="email" id="loginCorreo" />
+        </div>
+
+        <div class="form-group">
+          <label for="loginPass">Contraseña</label>
+          <input type="password" id="loginPass" />
+        </div>
+
+        <p id="loginError" class="error-msg oculto"></p>
+
+        <button type="button" id="btnEntrar" class="btn btn-primary btn-full">Iniciar sesión</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- PANEL PRINCIPAL DE ADMINISTRACIÓN -->
+  <div id="vistaDashboard" class="app-layout oculto">
+    <header class="topbar">
+      <div class="topbar-brand">
+        <span class="brand-pill">UTCJ</span>
+        <div>
+          <h2>Gestión de Canchas Deportivas</h2>
+          <small>Panel de control de instalaciones deportivas</small>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span id="adminNombre" class="admin-tag">Marian</span>
+        <button id="btnAbrirModal" class="btn btn-light">+ Nueva Reserva Manual</button>
+        <button id="btnCerrarSesion" class="btn btn-outline-light">Salir</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- Tarjetas de métricas -->
+      <section class="stats-grid">
+        <div class="stat-card">
+          <span class="stat-label">Total de solicitudes</span>
+          <strong id="statTotal" class="stat-value">0</strong>
+        </div>
+        <div class="stat-card stat-warning">
+          <span class="stat-label">Pendientes / En revisión</span>
+          <strong id="statPendientes" class="stat-value">0</strong>
+        </div>
+        <div class="stat-card stat-success">
+          <span class="stat-label">Aprobadas</span>
+          <strong id="statAprobadas" class="stat-value">0</strong>
+        </div>
+        <div class="stat-card stat-danger">
+          <span class="stat-label">Rechazadas</span>
+          <strong id="statRechazadas" class="stat-value">0</strong>
+        </div>
+      </section>
+
+      <!-- Barra de filtros y búsqueda -->
+      <section class="toolbar">
+        <input
+          type="text"
+          id="inputBuscar"
+          class="input-search"
+          placeholder="Buscar por folio, alumno, correo o motivo..."
+        />
+
+        <select id="filtroCancha" class="select-filter">
+          <option value="TODAS">Todas las canchas</option>
+          <option value="Cancha de Basketball">Cancha de Basketball</option>
+          <option value="Gimnasio">Gimnasio</option>
+          <option value="Cancha de Pasto Sintético">Cancha de Pasto Sintético</option>
+        </select>
+
+        <select id="filtroEstado" class="select-filter">
+          <option value="TODOS">Todos los estados</option>
+          <option value="Solicitud enviada">Solicitud enviada</option>
+          <option value="En revisión">En revisión</option>
+          <option value="Aprobada">Aprobada</option>
+          <option value="Rechazada">Rechazada</option>
+        </select>
+      </section>
+
+      <!-- Tabla de reservaciones -->
+      <section class="table-card">
+        <div class="table-header">
+          <h3>Solicitudes y Reservaciones Activas</h3>
+          <span id="contadorResultados" class="badge-neutral">0 registros</span>
+        </div>
+
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>Folio</th>
+                <th>Instalación</th>
+                <th>Fecha y Horario</th>
+                <th>Solicitante</th>
+                <th>Motivo</th>
+                <th>Credencial</th>
+                <th>Estado Actual</th>
+                <th>Acciones de Gestión</th>
+              </tr>
+            </thead>
+            <tbody id="tablaReservasBody">
+              <tr>
+                <td colspan="8" class="empty-cell">Conectando con Cloud Firestore...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL PARA REGISTRAR RESERVA MANUAL -->
+  <div id="modalReserva" class="modal-backdrop oculto">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Registrar Reserva en Ventanilla</h3>
+        <button id="btnCerrarModal" class="btn-close">&times;</button>
+      </div>
+
+      <form id="formNuevaReserva" class="form-stack">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="resCancha">Instalación deportiva</label>
+            <select id="resCancha" required>
+              <option value="Cancha de Basketball">Cancha de Basketball</option>
+              <option value="Gimnasio">Gimnasio</option>
+              <option value="Cancha de Pasto Sintético">Cancha de Pasto Sintético</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="resFecha">Fecha</label>
+            <input type="date" id="resFecha" required />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Horarios necesarios <small style="color:#5c6f68;font-weight:400;">(puedes seleccionar uno o varios)</small></label>
+          <div id="gridHorarios" class="hours-grid"></div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="resEstado">Estado inicial</label>
+            <select id="resEstado" required>
+              <option value="Aprobada">Aprobada (Directa)</option>
+              <option value="Solicitud enviada">Solicitud enviada</option>
+              <option value="En revisión">En revisión</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="resNombre">Nombre del solicitante</label>
+            <input type="text" id="resNombre" placeholder="Ej. Carlos Mendoza" required />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="resMotivo">Motivo / Actividad</label>
+          <input type="text" id="resMotivo" placeholder="Ej. Torneo intercuatrimestral / Clase" required />
+        </div>
+
+        <p id="modalError" class="error-msg oculto"></p>
+
+        <div class="modal-footer">
+          <button type="button" id="btnCancelarModal" class="btn btn-secondary">Cancelar</button>
+          <button type="submit" id="btnGuardarReserva" class="btn btn-primary">Guardar Reservación</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL VER CREDENCIAL -->
+  <div id="modalCredencial" class="modal-backdrop oculto" onclick="cerrarModalCredencial()">
+    <div class="modal-card" style="max-width:420px;text-align:center;" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <h3 id="tituloModalCredencial">Credencial UTCJ</h3>
+        <button type="button" class="btn-close" onclick="cerrarModalCredencial()">&times;</button>
+      </div>
+      <img id="imgModalCredencial" alt="Credencial UTCJ" style="width:100%;max-height:360px;object-fit:contain;border-radius:12px;background:#f3f6f5;" />
+      <p id="infoModalCredencial" style="margin-top:12px;font-size:12px;color:#5c6f68;"></p>
+    </div>
+  </div>
+
+  <!-- SCRIPT INDEPENDIENTE DE LOGIN (NO DEPENDE DE IMPORTS EXTERNOS) -->
+  <script>
+    function abrirDashboard(nombre) {
+      sessionStorage.setItem("utcjAdmin", nombre);
+      document.getElementById("adminNombre").textContent = nombre;
+      document.getElementById("vistaLogin").classList.add("oculto");
+      document.getElementById("vistaDashboard").classList.remove("oculto");
+      if (typeof window.iniciarFirebasePanel === "function") {
+        window.iniciarFirebasePanel();
+      }
+    }
+
+    document.getElementById("btnEntrar").addEventListener("click", async function () {
+      const errorBox = document.getElementById("loginError");
+      errorBox.classList.add("oculto");
+
+      const correo = document.getElementById("loginCorreo").value.trim().toLowerCase();
+      const pass = document.getElementById("loginPass").value.trim();
+
+      if (!correo || !pass) {
+        errorBox.textContent = "Escribe tu correo y contraseña.";
+        errorBox.classList.remove("oculto");
+        return;
+      }
+
+      if (
+        (correo === "marian@utcj.edu.mx" && pass === "flor2007") ||
+        (correo === "admin@utcj.edu.mx" && pass.toUpperCase() === "UTCJ2026")
+      ) {
+        abrirDashboard("Marian");
+        return;
+      }
+
+      if (typeof window.validarEnFirestore === "function") {
+        const res = await window.validarEnFirestore(correo, pass);
+        if (res.ok) {
+          abrirDashboard(res.nombre);
+        } else {
+          errorBox.textContent = res.mensaje;
+          errorBox.classList.remove("oculto");
+        }
+      } else {
+        errorBox.textContent = "Credenciales incorrectas.";
+        errorBox.classList.remove("oculto");
+      }
+    });
+
+    document.getElementById("loginPass").addEventListener("keydown", function (e) {
+      if (e.key === "Enter") {
+        document.getElementById("btnEntrar").click();
+      }
+    });
+
+    document.getElementById("btnCerrarSesion").addEventListener("click", function () {
+      sessionStorage.removeItem("utcjAdmin");
+      document.getElementById("vistaDashboard").classList.add("oculto");
+      document.getElementById("vistaLogin").classList.remove("oculto");
+      document.getElementById("loginCorreo").value = "";
+      document.getElementById("loginPass").value = "";
+    });
+  </script>
+
+  <!-- CONEXIÓN A FIRESTORE -->
+  <script type="module" src="script.js"></script>
+</body>
+</html>
